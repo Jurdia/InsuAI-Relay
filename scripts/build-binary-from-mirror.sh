@@ -7,6 +7,7 @@ BUILD="$ROOT/build/upstream"
 MODULE_VERSION="${MODULE_VERSION:-v1.0.5}"
 RELEASE_BASE_URL="${RELEASE_BASE_URL:?RELEASE_BASE_URL is required}"
 CHANGELOG="${CHANGELOG:-自动构建：上游镜像源码二进制包}"
+USE_CROSS="${USE_CROSS:-0}"
 DIST="$ROOT/dist"
 export PATH="$HOME/.cargo/bin:$PATH"
 
@@ -19,7 +20,6 @@ git -C "$BUILD" init -q
 git -C "$BUILD" apply "$ROOT/patches/0001-android-dns.patch"
 rm -rf "$BUILD/.git"
 
-USE_CROSS="${USE_CROSS:-0}"
 if [ "$USE_CROSS" != "1" ]; then
   mkdir -p "$BUILD/.cargo"
   cat > "$BUILD/.cargo/config.toml" <<'CARGO'
@@ -44,7 +44,7 @@ CARGO
 fi
 
 (cd "$BUILD/web" && npm ci --no-audit --no-fund && npm run build)
-if [ "${USE_CROSS:-0}" = "1" ]; then
+if [ "$USE_CROSS" = "1" ]; then
   (cd "$BUILD" && cross build --locked --release --target aarch64-unknown-linux-musl)
 else
   (
