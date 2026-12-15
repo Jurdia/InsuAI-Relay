@@ -33,8 +33,12 @@ jobs:
         with:
           targets: aarch64-unknown-linux-musl
 
+      - name: Install cross
+        run: cargo install cross --locked
+
       - name: Build binary payload
         env:
+          USE_CROSS: "1"
           MODULE_VERSION: ${{ inputs.version }}
           RELEASE_BASE_URL: https://github.com/${{ github.repository }}/releases/download/module-latest
           CHANGELOG: 模块发布 ${{ inputs.version }}

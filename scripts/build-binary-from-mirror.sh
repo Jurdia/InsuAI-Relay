@@ -19,25 +19,28 @@ git -C "$BUILD" init -q
 git -C "$BUILD" apply "$ROOT/patches/0001-android-dns.patch"
 rm -rf "$BUILD/.git"
 
-mkdir -p "$BUILD/.cargo"
-cat > "$BUILD/.cargo/config.toml" <<'CARGO'
+USE_CROSS="${USE_CROSS:-0}"
+if [ "$USE_CROSS" != "1" ]; then
+  mkdir -p "$BUILD/.cargo"
+  cat > "$BUILD/.cargo/config.toml" <<'CARGO'
 [target.aarch64-unknown-linux-musl]
 linker = "musl-gcc"
 rustflags = ["-C", "target-feature=+crt-static"]
 CARGO
 
-if [ "$(uname -m)" = "aarch64" ] || [ "$(uname -m)" = "arm64" ]; then
-  MUSL_CC="${MUSL_CC:-musl-gcc}"
-  MUSL_LD="${MUSL_LD:-musl-gcc}"
-else
-  CROSS_DIR="$ROOT/build/aarch64-linux-musl-cross"
-  if [ ! -x "$CROSS_DIR/bin/aarch64-linux-musl-gcc" ]; then
-    curl -fL --retry 3 --connect-timeout 20 -o "$ROOT/build/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
-    tar -xzf "$ROOT/build/aarch64-linux-musl-cross.tgz" -C "$ROOT/build"
+  if [ "$(uname -m)" = "aarch64" ] || [ "$(uname -m)" = "arm64" ]; then
+    MUSL_CC="${MUSL_CC:-musl-gcc}"
+    MUSL_LD="${MUSL_LD:-musl-gcc}"
+  else
+    CROSS_DIR="$ROOT/build/aarch64-linux-musl-cross"
+    if [ ! -x "$CROSS_DIR/bin/aarch64-linux-musl-gcc" ]; then
+      curl -fL --retry 3 --connect-timeout 20 -o "$ROOT/build/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
+      tar -xzf "$ROOT/build/aarch64-linux-musl-cross.tgz" -C "$ROOT/build"
+    fi
+    MUSL_CC="$CROSS_DIR/bin/aarch64-linux-musl-gcc"
+    MUSL_LD="$CROSS_DIR/bin/aarch64-linux-musl-gcc"
+    sed -i "s#linker = \"musl-gcc\"#linker = \"$MUSL_LD\"#" "$BUILD/.cargo/config.toml"
   fi
-  MUSL_CC="$CROSS_DIR/bin/aarch64-linux-musl-gcc"
-  MUSL_LD="$CROSS_DIR/bin/aarch64-linux-musl-gcc"
-  sed -i "s#linker = \"musl-gcc\"#linker = \"$MUSL_LD\"#" "$BUILD/.cargo/config.toml"
 fi
 
 (cd "$BUILD/web" && npm ci --no-audit --no-fund && npm run build)
