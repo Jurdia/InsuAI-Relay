@@ -9,6 +9,10 @@ on:
         description: "Skip GitHub upstream sync and build from the existing mirror"
         type: boolean
         default: false
+      force_rebuild:
+        description: "Rebuild and republish even if the upstream mirror is unchanged"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,42 +27,115 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Mirror upstream source and decide whether to build
+        id: mirror
+        env:
+          SKIP_SYNC: ${{ inputs.skip_sync }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
+          BINARY_JSON_URL: https://github.com/${{ github.repository }}/releases/download/module-latest/binary.json
+        run: |
+          set -euo pipefail
+
+          # The published artifact counts as valid only when binary.json
+          # describes the mirrored upstream version and the zip it points
+          # to downloads with a matching SHA-256.
+          artifact_valid() {
+            local expected="$1"
+            local manifest mode version url sha actual
+            manifest="$(curl -fsSL --retry 3 --connect-timeout 20 "$BINARY_JSON_URL")" || return 1
+            mode="$(jq -r '.mode // empty' <<<"$manifest")" || return 1
+            version="$(jq -r '.upstreamVersion // empty' <<<"$manifest")" || return 1
+            url="$(jq -r '.url // empty' <<<"$manifest")" || return 1
+            sha="$(jq -r '.sha256 // empty' <<<"$manifest" | tr '[:upper:]' '[:lower:]')" || return 1
+            [ "$mode" = "binary" ] || return 1
+            [ "$version" = "$expected" ] || return 1
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || return 1
+            case "$url" in
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/module-latest/"*) ;;
+              *) return 1 ;;
+            esac
+            curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/module-latest-check.zip "$url" || return 1
+            actual="$(sha256sum /tmp/module-latest-check.zip | awk '{print $1}')"
+            [ "$actual" = "$sha" ]
+          }
+
+          changed=false
+          build_needed=false
+          reason=""
+          expected_version="$(tr -d '[:space:]' < UPSTREAM_VERSION)"
+
+          if [ "$FORCE_REBUILD" = "true" ]; then
+            build_needed=true
+            reason="force_rebuild requested"
+          fi
+
+          if [ "$SKIP_SYNC" = "true" ]; then
+            build_needed=true
+            reason="skip_sync: build from the existing mirror"
+          else
+            rm -rf /tmp/zako-upstream
+            if git clone --depth 1 https://github.com/mizaawa/ZakoProxyCLI.git /tmp/zako-upstream \
+              && new_version="$(python3 -c 'import tomllib; print(tomllib.load(open("/tmp/zako-upstream/Cargo.toml","rb"))["package"]["version"])')" \
+              && new_commit="$(git -C /tmp/zako-upstream rev-parse HEAD)"; then
+              rsync -a --delete \
+                --exclude '.git' --exclude 'target' --exclude 'node_modules' \
+                --exclude 'web/node_modules' --exclude '.gitignore' \
+                /tmp/zako-upstream/ upstream/
+              printf '%s\n' "$new_version" > UPSTREAM_VERSION
+              printf '%s\n' "$new_commit" > UPSTREAM_COMMIT
+              git add upstream UPSTREAM_VERSION UPSTREAM_COMMIT
+              if git diff --cached --quiet; then
+                changed=false
+              else
+                changed=true
+                build_needed=true
+                reason="upstream mirror changed to ${new_version} (${new_commit})"
+                date -u +'%Y-%m-%dT%H:%M:%SZ' > UPSTREAM_SYNCED_AT
+                git add UPSTREAM_SYNCED_AT
+                git config user.name "zako-sync"
+                git config user.email "zako-sync@users.noreply.github.com"
+                git commit -m "chore: mirror upstream ${new_version}"
+                git push
+              fi
+              expected_version="$new_version"
+            else
+              echo "::warning::Upstream is unreachable or unreadable; keeping the existing mirror (${expected_version})."
+              reason="upstream unreachable; existing mirror kept"
+            fi
+          fi
+
+          if [ "$build_needed" != "true" ]; then
+            if artifact_valid "$expected_version"; then
+              reason="${reason:+$reason; }the module-latest artifact is valid; skipping build"
+            else
+              build_needed=true
+              reason="module-latest artifact is missing or invalid for ${expected_version}; rebuilding from the mirror"
+            fi
+          fi
+
+          echo "changed=${changed}" >> "$GITHUB_OUTPUT"
+          echo "build_needed=${build_needed}" >> "$GITHUB_OUTPUT"
+          echo "reason=${reason}" >> "$GITHUB_OUTPUT"
+          echo "Mirror changed: ${changed}"
+          echo "Build needed: ${build_needed}"
+          echo "Reason: ${reason}"
+
       - uses: actions/setup-node@v4
+        if: ${{ steps.mirror.outputs.build_needed == 'true' }}
         with:
           node-version: "22"
 
       - uses: dtolnay/rust-toolchain@1.99.0
+        if: ${{ steps.mirror.outputs.build_needed == 'true' }}
         with:
           targets: aarch64-unknown-linux-musl
 
-      - name: Mirror upstream source
-        if: ${{ !inputs.skip_sync }}
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/zako-upstream
-          git clone --depth 1 https://github.com/mizaawa/ZakoProxyCLI.git /tmp/zako-upstream
-          UPSTREAM_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("/tmp/zako-upstream/Cargo.toml","rb"))["package"]["version"])')"
-          UPSTREAM_COMMIT="$(git -C /tmp/zako-upstream rev-parse HEAD)"
-          rsync -a --delete \
-            --exclude '.git' --exclude 'target' --exclude 'node_modules' \
-            --exclude 'web/node_modules' --exclude '.gitignore' \
-            /tmp/zako-upstream/ upstream/
-          printf '%s\n' "$UPSTREAM_VERSION" > UPSTREAM_VERSION
-          printf '%s\n' "$UPSTREAM_COMMIT" > UPSTREAM_COMMIT
-          date -u +'%Y-%m-%dT%H:%M:%SZ' > UPSTREAM_SYNCED_AT
-          git config user.name "zako-sync"
-          git config user.email "zako-sync@users.noreply.github.com"
-          git add upstream UPSTREAM_VERSION UPSTREAM_COMMIT UPSTREAM_SYNCED_AT
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: mirror upstream ${UPSTREAM_VERSION}"
-            git push
-          fi
-
       - name: Install cross
+        if: ${{ steps.mirror.outputs.build_needed == 'true' }}
         run: cargo install cross --locked
 
       - name: Build binary from mirror
+        if: ${{ steps.mirror.outputs.build_needed == 'true' }}
         env:
           USE_CROSS: "1"
           MODULE_VERSION: v1.0.5.${{ github.run_number }}
@@ -69,6 +146,7 @@ jobs:
           ./scripts/build-binary-from-mirror.sh
 
       - name: Publish module-latest release
+        if: ${{ steps.mirror.outputs.build_needed == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -82,3 +160,18 @@ jobs:
           gh release upload module-latest dist/zakoai-proxy-binary-*.zip dist/binary.json --clobber
           gh release edit module-latest \
             --notes "Auto-built from upstream mirror $(cat UPSTREAM_VERSION) at $(cat UPSTREAM_SYNCED_AT)."
+
+      - name: Summarize sync decision
+        if: ${{ always() }}
+        env:
+          CHANGED: ${{ steps.mirror.outputs.changed }}
+          BUILD_NEEDED: ${{ steps.mirror.outputs.build_needed }}
+          REASON: ${{ steps.mirror.outputs.reason }}
+        run: |
+          {
+            echo "### sync-upstream decision"
+            echo ""
+            echo "- Mirror changed: ${CHANGED:-unknown}"
+            echo "- Build needed: ${BUILD_NEEDED:-unknown}"
+            echo "- Reason: ${REASON:-mirror step did not finish}"
+          } >> "$GITHUB_STEP_SUMMARY"
