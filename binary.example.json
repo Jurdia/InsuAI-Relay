@@ -1,0 +1,7 @@
+{
+  "mode": "binary",
+  "upstreamVersion": "0.16.0",
+  "url": "https://github.com/Jurdia/InsuAI-Relay/releases/download/module-latest/zakoai-proxy-binary-v1.0.5.zip",
+  "sha256": "replace-with-the-binary-zip-sha256",
+  "changelog": "自动构建：上游源码 0.16.0 的预编译代理与控制台。"
+}

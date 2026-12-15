@@ -1,0 +1,8 @@
+build/
+dist/
+module/bin/zako-ctl
+module/bin/zakoai-proxy
+module/console/
+__pycache__/
+*.pyc
+.DS_Store

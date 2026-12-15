@@ -1,0 +1,6 @@
+id=zakoai_proxy
+name=ZakoAI Proxy
+version=v1.0.5
+versionCode=10005
+author=YG
+description=ZakoAI 自托管 AI API 中转。支持自定义端口、默认端口占用自动切换、日志查看、开机自启与手动更新。

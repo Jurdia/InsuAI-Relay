@@ -1,0 +1,69 @@
+name: release-module
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Module version, e.g. v1.0.5"
+        required: true
+        default: "v1.0.5"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ inputs.version }}
+      REPO_URL: https://github.com/${{ github.repository }}/releases/download/module-latest/binary.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Build binary payload
+        env:
+          MODULE_VERSION: ${{ inputs.version }}
+          RELEASE_BASE_URL: https://github.com/${{ github.repository }}/releases/download/module-latest
+          CHANGELOG: 模块发布 ${{ inputs.version }}
+        run: |
+          chmod +x scripts/build-binary-from-mirror.sh
+          ./scripts/build-binary-from-mirror.sh
+
+      - name: Build zako-ctl and module zip
+        env:
+          MODULE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          (cd tools/zako-ctl && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
+            -ldflags "-s -w -X main.defaultUpdateManifest=${REPO_URL}" \
+            -o "$GITHUB_WORKSPACE/build/zako-ctl" .)
+          CTL_BIN="$GITHUB_WORKSPACE/build/zako-ctl" \
+          PROXY_BIN="$GITHUB_WORKSPACE/build/upstream/target/aarch64-unknown-linux-musl/release/zakoai-proxy" \
+          CONSOLE_DIR="$GITHUB_WORKSPACE/build/upstream/web/dist" \
+          UPSTREAM_DIR="$GITHUB_WORKSPACE/build/upstream" \
+          MODULE_VERSION="$MODULE_VERSION" \
+          RELEASE_BASE_URL="https://github.com/${{ github.repository }}/releases/download/module-latest" \
+          ./scripts/package.sh
+
+      - name: Publish module release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release create "$VERSION" --title "ZakoAI Proxy $VERSION" --notes "Module release $VERSION"
+          fi
+          gh release upload "$VERSION" dist/zakoai-proxy-ksu-*.zip dist/zakoai-proxy-binary-*.zip dist/binary.json --clobber

@@ -1,0 +1,424 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 78d92d7..a2f74f3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -95,6 +95,17 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "async-trait"
++version = "0.1.92"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.9",
++]
++
+ [[package]]
+ name = "atomic-waker"
+ version = "1.1.2"
+@@ -351,6 +362,36 @@ dependencies = [
+  "cfg-if",
+ ]
+ 
++[[package]]
++name = "critical-section"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
++
++[[package]]
++name = "crossbeam-channel"
++version = "0.5.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-epoch"
++version = "0.9.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-utils"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
++
+ [[package]]
+ name = "crypto-common"
+ version = "0.1.7"
+@@ -371,6 +412,12 @@ dependencies = [
+  "cipher",
+ ]
+ 
++[[package]]
++name = "data-encoding"
++version = "2.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
++
+ [[package]]
+ name = "der"
+ version = "0.7.10"
+@@ -434,6 +481,18 @@ dependencies = [
+  "simdutf8",
+ ]
+ 
++[[package]]
++name = "enum-as-inner"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a1e6a265c649f3f5979b601d26f1d05ada116434c87741c9493cb56218f76cbc"
++dependencies = [
++ "heck",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
+ [[package]]
+ name = "equivalent"
+ version = "1.0.3"
+@@ -643,12 +702,62 @@ dependencies = [
+  "hashbrown 0.15.5",
+ ]
+ 
++[[package]]
++name = "heck"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
++
+ [[package]]
+ name = "hex"
+ version = "0.4.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+ 
++[[package]]
++name = "hickory-proto"
++version = "0.25.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8a6fe56c0038198998a6f217ca4e7ef3a5e51f46163bd6dd60b5c71ca6c6502"
++dependencies = [
++ "async-trait",
++ "cfg-if",
++ "data-encoding",
++ "enum-as-inner",
++ "futures-channel",
++ "futures-io",
++ "futures-util",
++ "idna",
++ "ipnet",
++ "once_cell",
++ "rand 0.9.5",
++ "ring",
++ "thiserror",
++ "tinyvec",
++ "tokio",
++ "tracing",
++ "url",
++]
++
++[[package]]
++name = "hickory-resolver"
++version = "0.25.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc62a9a99b0bfb44d2ab95a7208ac952d31060efc16241c87eaf36406fecf87a"
++dependencies = [
++ "cfg-if",
++ "futures-util",
++ "hickory-proto",
++ "moka",
++ "once_cell",
++ "parking_lot",
++ "rand 0.9.5",
++ "smallvec",
++ "thiserror",
++ "tokio",
++ "tracing",
++]
++
+ [[package]]
+ name = "http"
+ version = "1.5.0"
+@@ -1092,6 +1201,23 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
++[[package]]
++name = "moka"
++version = "0.12.16"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4293f18e7567a1caf3c584855554377025c65e0aa445344d04171f5ad63d19b9"
++dependencies = [
++ "crossbeam-channel",
++ "crossbeam-epoch",
++ "crossbeam-utils",
++ "equivalent",
++ "parking_lot",
++ "portable-atomic",
++ "smallvec",
++ "tagptr",
++ "uuid",
++]
++
+ [[package]]
+ name = "multiversion_no_op"
+ version = "1.0.0"
+@@ -1177,6 +1303,10 @@ name = "once_cell"
+ version = "1.21.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
++dependencies = [
++ "critical-section",
++ "portable-atomic",
++]
+ 
+ [[package]]
+ name = "opaque-debug"
+@@ -1278,6 +1408,12 @@ dependencies = [
+  "universal-hash",
+ ]
+ 
++[[package]]
++name = "portable-atomic"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
++
+ [[package]]
+ name = "potential_utf"
+ version = "0.1.6"
+@@ -1902,6 +2038,12 @@ dependencies = [
+  "syn 3.0.9",
+ ]
+ 
++[[package]]
++name = "tagptr"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7b2093cf4c8eb1e67749a6762251bc9cd836b6fc171623bd0a9d324d37af2417"
++
+ [[package]]
+ name = "tempfile"
+ version = "3.27.0"
+@@ -2612,6 +2754,7 @@ dependencies = [
+  "dotenvy",
+  "futures-util",
+  "hex",
++ "hickory-resolver",
+  "lopdf",
+  "rand 0.8.8",
+  "reqwest",
+diff --git a/Cargo.toml b/Cargo.toml
+index 1125454..918f5e2 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -16,6 +16,7 @@ chrono = { version = "0.4", features = ["serde"] }
+ dotenvy = "0.15"
+ futures-util = "0.3"
+ hex = "0.4"
++hickory-resolver = { version = "0.25", default-features = false, features = ["tokio"] }
+ rand = "0.8"
+ reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "socks"] }
+ rsa = "0.9"
+diff --git a/src/dns.rs b/src/dns.rs
+new file mode 100644
+index 0000000..f5972ec
+--- /dev/null
++++ b/src/dns.rs
+@@ -0,0 +1,138 @@
++//! Android-friendly DNS resolver for the KernelSU build.
++//!
++//! Android has no `/etc/resolv.conf`; bionic resolves through netd. A static
++//! musl binary cannot use bionic, so use hickory-resolver with nameservers
++//! taken from an explicit setting, a small config file, the classic
++//! resolv.conf (for desktop/test runs), or public fallbacks.
++
++use hickory_resolver::{
++    config::{LookupIpStrategy, NameServerConfigGroup, ResolverConfig},
++    name_server::TokioConnectionProvider,
++    Resolver,
++};
++use reqwest::dns::{Addrs, Name, Resolve, Resolving};
++use std::{
++    net::{IpAddr, SocketAddr},
++    sync::Arc,
++    time::Duration,
++};
++
++const DEFAULT_DNS_FILE: &str = "/data/adb/zakoai_proxy/dns.conf";
++const FALLBACK_DNS: &[&str] = &["223.5.5.5", "119.29.29.29", "8.8.8.8"];
++
++#[derive(Clone)]
++pub struct AndroidResolver {
++    inner: Arc<Resolver<TokioConnectionProvider>>,
++}
++
++impl std::fmt::Debug for AndroidResolver {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.debug_struct("AndroidResolver").finish_non_exhaustive()
++    }
++}
++
++fn parse_ips(text: &str) -> Vec<IpAddr> {
++    let mut out = Vec::new();
++    for token in text
++        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
++        .filter(|s| !s.is_empty())
++    {
++        let token = token.trim_start_matches("nameserver");
++        if token == "nameserver" || token.starts_with('#') {
++            continue;
++        }
++        if let Ok(ip) = token.parse::<IpAddr>() {
++            if !ip.is_unspecified() && !out.contains(&ip) {
++                out.push(ip);
++            }
++        }
++    }
++    out
++}
++
++fn read_dns_file(path: &str) -> Vec<IpAddr> {
++    let Ok(contents) = std::fs::read_to_string(path) else {
++        return Vec::new();
++    };
++    let mut ips = Vec::new();
++    for line in contents.lines() {
++        let line = line.split('#').next().unwrap_or_default();
++        let line = line.trim();
++        let line = line.strip_prefix("nameserver").unwrap_or(line).trim();
++        for ip in parse_ips(line) {
++            if !ips.contains(&ip) {
++                ips.push(ip);
++            }
++        }
++    }
++    ips
++}
++
++pub fn nameservers() -> Vec<IpAddr> {
++    if let Ok(value) = std::env::var("ZAKO_DNS_SERVERS") {
++        let ips = parse_ips(&value);
++        if !ips.is_empty() {
++            return ips;
++        }
++    }
++    let file = std::env::var("ZAKO_DNS_FILE").unwrap_or_else(|_| DEFAULT_DNS_FILE.to_owned());
++    let ips = read_dns_file(&file);
++    if !ips.is_empty() {
++        return ips;
++    }
++    let ips = read_dns_file("/etc/resolv.conf");
++    if !ips.is_empty() {
++        return ips;
++    }
++    FALLBACK_DNS
++        .iter()
++        .filter_map(|ip| ip.parse().ok())
++        .collect()
++}
++
++impl AndroidResolver {
++    pub fn new() -> Result<Self, String> {
++        let ips = nameservers();
++        if ips.is_empty() {
++            return Err("no DNS nameservers configured".into());
++        }
++        let servers = NameServerConfigGroup::from_ips_clear(&ips, 53, true);
++        let config = ResolverConfig::from_parts(None, Vec::new(), servers);
++        let mut builder = Resolver::builder_with_config(config, TokioConnectionProvider::default());
++        let options = builder.options_mut();
++        options.ip_strategy = LookupIpStrategy::Ipv4AndIpv6;
++        options.timeout = Duration::from_secs(4);
++        options.attempts = 2;
++        options.try_tcp_on_error = true;
++        Ok(Self {
++            inner: Arc::new(builder.build()),
++        })
++    }
++}
++
++impl Resolve for AndroidResolver {
++    fn resolve(&self, name: Name) -> Resolving {
++        let resolver = self.inner.clone();
++        let host = name.as_str().to_owned();
++        Box::pin(async move {
++            let lookup = resolver
++                .lookup_ip(host.as_str())
++                .await
++                .map_err(|error| Box::new(error) as Box<dyn std::error::Error + Send + Sync>)?;
++            let addrs: Addrs = Box::new(
++                lookup
++                    .into_iter()
++                    .map(|ip| SocketAddr::new(ip, 0)),
++            );
++            Ok(addrs)
++        })
++    }
++}
++
++/// Start a reqwest client builder wired to the Android-safe resolver.
++pub fn client_builder() -> reqwest::ClientBuilder {
++    match AndroidResolver::new() {
++        Ok(resolver) => reqwest::Client::builder().dns_resolver(Arc::new(resolver)),
++        Err(_) => reqwest::Client::builder(),
++    }
++}
+diff --git a/src/lib.rs b/src/lib.rs
+index d47141c..ba39457 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+ pub mod api;
++pub mod dns;
+ pub mod network;
+ pub mod playground;
+ pub mod profiles;
+@@ -363,7 +364,7 @@ pub fn new_app(data_dir: &std::path::Path, web_dir: std::path::PathBuf) -> Resul
+                 .unwrap_or_default(),
+         ),
+         turnstile_env_file,
+-        client: reqwest::Client::builder()
++        client: dns::client_builder()
+             .redirect(reqwest::redirect::Policy::none())
+             .connect_timeout(std::time::Duration::from_secs(15))
+             .build()
+diff --git a/src/network.rs b/src/network.rs
+index 9a470ac..a6f614f 100644
+--- a/src/network.rs
++++ b/src/network.rs
+@@ -66,7 +66,7 @@ pub fn proxy_display(value: &str) -> Result<String, String> {
+ pub fn proxy_client(value: &str) -> Result<reqwest::Client, String> {
+     let url = validate_proxy(value)?;
+     let proxy = reqwest::Proxy::all(url).map_err(|_| "Invalid SOCKS proxy configuration")?;
+-    reqwest::Client::builder()
++    crate::dns::client_builder()
+         .no_proxy()
+         .proxy(proxy)
+         .redirect(reqwest::redirect::Policy::none())
+diff --git a/src/playground.rs b/src/playground.rs
+index c3947b7..e732351 100644
+--- a/src/playground.rs
++++ b/src/playground.rs
+@@ -158,7 +158,7 @@ pub async fn search(
+     url.query_pairs_mut()
+         .append_pair("format", "rss")
+         .append_pair("q", query);
+-    let client = reqwest::Client::builder()
++    let client = crate::dns::client_builder()
+         .timeout(Duration::from_secs(10))
+         .redirect(reqwest::redirect::Policy::none())
+         .build()

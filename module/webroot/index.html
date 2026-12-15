@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#070a08">
+  <title>ZakoAI Proxy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a7.5 7.5 0 1 0 11.2 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.1"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+  <symbol id="i-gateway" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.1M7 16.5h.1"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a13 13 0 0 1 17 0"/><path d="M6.5 12.8a8.5 8.5 0 0 1 11 0"/><path d="M9.5 16a4 4 0 0 1 5 0"/><path d="M12 19.5h.1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.4.4l2.2-2.2a4.5 4.5 0 0 0-6.4-6.4L11 6.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.4l-2.2 2.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.2"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.2"/><path d="M20 5v6h-6"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20 13 13 20 4 11V4h7Z"/><path d="M8 8h.1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark"></span><span>ZakoAI Proxy</span></div>
+      <button class="power-btn" id="powerBtn" type="button" aria-label="启动或停止服务">
+        <svg class="icon"><use id="powerIcon" href="#i-power"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="preview-note hidden" id="previewNote">预览模式：请在 KernelSU 管理器中打开本页面以执行操作</div>
+
+  <div class="update-banner hidden" id="updateBanner">
+    <div class="ub-icon"><svg class="icon"><use href="#i-download"></use></svg></div>
+    <div class="ub-copy"><strong id="ubTitle">发现新版本</strong><span id="ubSub"></span></div>
+    <button class="ub-action" id="ubAction" type="button">查看</button>
+    <button class="ub-close" id="ubClose" type="button" aria-label="关闭">×</button>
+  </div>
+
+  <main class="views">
+    <!-- 状态 -->
+    <section class="view active" id="view-status">
+      <div class="hero state-loading" id="heroCard">
+        <div class="hero-copy">
+          <div class="hero-eyebrow"><span class="hero-dot"></span><span id="heroEyebrow">正在读取状态</span></div>
+          <h1 id="heroTitle">请稍候</h1>
+          <div class="hero-sub" id="heroSub">正在连接本机服务</div>
+        </div>
+        <div class="hero-symbol" id="heroSymbol">
+          <svg class="icon"><use id="heroIcon" href="#i-loader"></use></svg>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">网关端口</div>
+          <div class="stat-value" id="portValue">—</div>
+          <div class="stat-foot" id="portFoot">默认 1990</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">进程</div>
+          <div class="stat-value" id="pidValue">—</div>
+          <div class="stat-foot" id="pidFoot">看护进程 —</div>
+        </div>
+      </div>
+
+      <div class="section-label">访问地址</div>
+      <div class="list-card">
+        <button class="list-row copyable" type="button" data-copy="local">
+          <span class="row-icon"><svg class="icon"><use href="#i-gateway"></use></svg></span>
+          <span class="row-copy"><span class="row-title">网关</span><span class="row-sub">本机 API 与控制台</span></span>
+          <span class="row-value mono" id="statusLocal">—</span>
+        </button>
+        <button class="list-row copyable" type="button" data-copy="console">
+          <span class="row-icon"><svg class="icon"><use href="#i-globe"></use></svg></span>
+          <span class="row-copy"><span class="row-title">网页</span><span class="row-sub">官方管理控制台</span></span>
+          <span class="row-value mono accent" id="statusConsole">—</span>
+        </button>
+        <button class="list-row copyable" type="button" data-copy="lan">
+          <span class="row-icon"><svg class="icon"><use href="#i-wifi"></use></svg></span>
+          <span class="row-copy"><span class="row-title">局域网</span><span class="row-sub" id="statusLanSub">局域网共享未开启</span></span>
+          <span class="row-value mono" id="statusLan">未开启</span>
+        </button>
+      </div>
+
+      <div class="section-label">系统详情</div>
+      <div class="list-card compact">
+        <div class="detail-row"><span>版本</span><strong id="detailVersion">—</strong></div>
+        <div class="detail-row"><span>模块版本</span><strong id="detailModule">—</strong></div>
+        <div class="detail-row"><span>监听模式</span><strong id="detailMode">—</strong></div>
+        <div class="detail-row"><span>运行时长</span><strong id="detailUptime">—</strong></div>
+      </div>
+      <div class="hint-line" id="statusMessage"></div>
+    </section>
+
+    <!-- 连接 -->
+    <section class="view" id="view-connect">
+      <button class="primary-btn" id="openConsoleBtn" type="button">
+        <svg class="icon"><use href="#i-external"></use></svg>
+        <span>打开网页端</span>
+      </button>
+
+      <div class="section-label">对外访问</div>
+      <div class="list-card setting-card">
+        <label class="toggle-row">
+          <span class="row-copy"><span class="row-title">局域网共享</span><span class="row-sub">允许其他设备访问网关</span></span>
+          <input type="checkbox" id="lanToggle" class="switch-input">
+          <span class="switch"></span>
+        </label>
+        <label class="toggle-row">
+          <span class="row-copy"><span class="row-title">端口占用自动切换</span><span class="row-sub">默认端口被占用时自动尝试下一个端口</span></span>
+          <input type="checkbox" id="autoToggle" class="switch-input">
+          <span class="switch"></span>
+        </label>
+      </div>
+
+      <div class="section-label">访问地址</div>
+      <div class="list-card">
+        <button class="list-row copyable" type="button" data-copy="api">
+          <span class="row-icon"><svg class="icon"><use href="#i-terminal"></use></svg></span>
+          <span class="row-copy"><span class="row-title">API 地址</span><span class="row-sub">OpenAI 兼容入口</span></span>
+          <span class="row-value mono" id="connectApi">—</span>
+        </button>
+        <button class="list-row copyable" type="button" data-copy="console">
+          <span class="row-icon"><svg class="icon"><use href="#i-globe"></use></svg></span>
+          <span class="row-copy"><span class="row-title">控制台</span><span class="row-sub">首次打开可创建管理员</span></span>
+          <span class="row-value mono accent" id="connectConsole">—</span>
+        </button>
+        <button class="list-row copyable" type="button" data-copy="lan">
+          <span class="row-icon"><svg class="icon"><use href="#i-wifi"></use></svg></span>
+          <span class="row-copy"><span class="row-title">局域网地址</span><span class="row-sub" id="connectLanSub">局域网共享未开启</span></span>
+          <span class="row-value mono" id="connectLan">未开启</span>
+        </button>
+      </div>
+
+      <div class="section-label">自定义端口</div>
+      <div class="card form-card">
+        <div class="port-line">
+          <div class="input-wrap">
+            <span class="input-prefix">:</span>
+            <input id="portInput" type="number" inputmode="numeric" min="1" max="65535" placeholder="1990">
+          </div>
+          <button class="small-primary" id="savePortBtn" type="button">保存并重启</button>
+        </div>
+        <div class="form-hint" id="portHint">默认 1990；保存自定义端口后将固定监听该端口。打开「端口占用自动切换」可在占用时顺延。</div>
+        <button class="text-btn" id="resetPortBtn" type="button">恢复默认 1990（自动切换）</button>
+      </div>
+
+    </section>
+
+    <!-- 设置 -->
+    <section class="view" id="view-settings">
+      <div class="section-label">运行日志</div>
+      <div class="log-card">
+        <div class="log-toolbar">
+          <button class="ghost-btn" id="logRefreshBtn" type="button">取最近 100 行</button>
+          <button class="ghost-btn" id="logFollowBtn" type="button"><span class="live-dot"></span>实时跟随</button>
+          <button class="icon-btn" id="logClearBtn" type="button" aria-label="清空日志"><svg class="icon"><use href="#i-trash"></use></svg></button>
+        </div>
+        <pre class="log-box" id="logBox">点上面的按钮读取日志</pre>
+        <div class="log-foot"><span id="logStatus">日志位于 /data/adb/zakoai_proxy/logs/zako.log</span></div>
+      </div>
+
+      <div class="section-label">维护</div>
+      <div class="list-card setting-card">
+        <label class="toggle-row">
+          <span class="row-copy"><span class="row-title">开机自启</span><span class="row-sub">手机重启后自动拉起</span></span>
+          <input type="checkbox" id="autostartToggle" class="switch-input">
+          <span class="switch"></span>
+        </label>
+        <label class="toggle-row">
+          <span class="row-copy"><span class="row-title">自动更新</span><span class="row-sub">每 6 小时按上游源码版本自动安装（需先填更新源）</span></span>
+          <input type="checkbox" id="autoUpdateToggle" class="switch-input">
+          <span class="switch"></span>
+        </label>
+        <div class="button-row">
+          <button class="ghost-btn wide" id="restartBtn" type="button"><svg class="icon"><use href="#i-restart"></use></svg>重启服务</button>
+          <button class="ghost-btn wide" id="refreshBtn" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新状态</button>
+        </div>
+      </div>
+
+      <div class="section-label">版本更新</div>
+      <div class="card update-card">
+        <div class="update-head">
+          <div>
+            <div class="update-title">ZakoAI Proxy</div>
+            <div class="update-sub">上游源码 <span id="currentUpstream">0.15.0</span></div>
+          </div>
+          <span class="version-pill" id="updatePill">检查中</span>
+        </div>
+        <div class="update-state" id="updateState">正在检查上游源码…</div>
+        <div class="update-notes hidden" id="updateNotes"></div>
+        <button class="primary-btn upgrade" id="upgradeBtn" type="button">
+          <svg class="icon"><use href="#i-download"></use></svg>
+          <span id="upgradeLabel">更新到上游最新版</span>
+        </button>
+        <button class="text-btn center" id="checkUpdateBtn" type="button">手动检查更新</button>
+      </div>
+
+      <div class="section-label">模块更新源</div>
+      <div class="card form-card">
+        <label class="field-label" for="manifestInput">模块更新源</label>
+        <input class="text-input" id="manifestInput" type="url" inputmode="url" placeholder="https://github.com/…/releases/latest/download/update.json">
+        <div class="form-hint">填写自动构建仓库的 update.json；其中 upstreamVersion 高于当前上游源码版本时才会更新。</div>
+        <button class="ghost-btn wide" id="saveManifestBtn" type="button">保存更新源</button>
+      </div>
+
+      <div class="section-label">网络与 DNS</div>
+      <div class="card form-card">
+        <label class="field-label" for="dnsInput">DNS 服务器</label>
+        <input class="text-input" id="dnsInput" type="text" inputmode="text" placeholder="223.5.5.5,119.29.29.29">
+        <div class="form-hint" id="dnsCurrent">当前生效：—</div>
+        <button class="ghost-btn wide" id="saveDnsBtn" type="button">保存 DNS 并重启</button>
+      </div>
+
+      <div class="footer-note">ZakoAI Proxy KSU · 数据保存在 /data/adb/zakoai_proxy</div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="status" type="button">
+      <svg class="icon"><use href="#i-monitor"></use></svg><span>状态</span>
+    </button>
+    <button class="tab" data-view="connect" type="button">
+      <svg class="icon"><use href="#i-link"></use></svg><span>连接</span>
+    </button>
+    <button class="tab" data-view="settings" type="button">
+      <span class="tab-badge hidden" id="navDot"></span>
+      <svg class="icon"><use href="#i-file"></use></svg><span>设置</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

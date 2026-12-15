@@ -1,0 +1,80 @@
+name: sync-upstream
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+    inputs:
+      skip_sync:
+        description: "Skip GitHub upstream sync and build from the existing mirror"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Mirror upstream source
+        if: ${{ !inputs.skip_sync }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/zako-upstream
+          git clone --depth 1 https://github.com/mizaawa/ZakoProxyCLI.git /tmp/zako-upstream
+          UPSTREAM_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("/tmp/zako-upstream/Cargo.toml","rb"))["package"]["version"])')"
+          UPSTREAM_COMMIT="$(git -C /tmp/zako-upstream rev-parse HEAD)"
+          rsync -a --delete \
+            --exclude '.git' --exclude 'target' --exclude 'node_modules' \
+            --exclude 'web/node_modules' --exclude '.gitignore' \
+            /tmp/zako-upstream/ upstream/
+          printf '%s\n' "$UPSTREAM_VERSION" > UPSTREAM_VERSION
+          printf '%s\n' "$UPSTREAM_COMMIT" > UPSTREAM_COMMIT
+          date -u +'%Y-%m-%dT%H:%M:%SZ' > UPSTREAM_SYNCED_AT
+          git config user.name "zako-sync"
+          git config user.email "zako-sync@users.noreply.github.com"
+          git add upstream UPSTREAM_VERSION UPSTREAM_COMMIT UPSTREAM_SYNCED_AT
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: mirror upstream ${UPSTREAM_VERSION}"
+            git push
+          fi
+
+      - name: Build binary from mirror
+        env:
+          MODULE_VERSION: v1.0.5.${{ github.run_number }}
+          RELEASE_BASE_URL: https://github.com/${{ github.repository }}/releases/download/module-latest
+          CHANGELOG: 自动构建：上游镜像源码
+        run: |
+          chmod +x scripts/build-binary-from-mirror.sh
+          ./scripts/build-binary-from-mirror.sh
+
+      - name: Publish module-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view module-latest >/dev/null 2>&1; then
+            gh release create module-latest \
+              --title "ZakoAI Proxy binary (auto)" \
+              --notes "Auto-built from the upstream source mirror in this repository." \
+              --prerelease
+          fi
+          gh release upload module-latest dist/zakoai-proxy-binary-*.zip dist/binary.json --clobber
+          gh release edit module-latest \
+            --notes "Auto-built from upstream mirror $(cat UPSTREAM_VERSION) at $(cat UPSTREAM_SYNCED_AT)."
