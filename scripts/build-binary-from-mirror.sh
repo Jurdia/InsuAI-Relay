@@ -41,12 +41,16 @@ else
 fi
 
 (cd "$BUILD/web" && npm ci --no-audit --no-fund && npm run build)
-(
-  cd "$BUILD"
-  CC_aarch64_unknown_linux_musl="$MUSL_CC" \
-  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="$MUSL_LD" \
-  cargo build --locked --release --target aarch64-unknown-linux-musl
-)
+if [ "${USE_CROSS:-0}" = "1" ]; then
+  (cd "$BUILD" && cross build --locked --release --target aarch64-unknown-linux-musl)
+else
+  (
+    cd "$BUILD"
+    CC_aarch64_unknown_linux_musl="$MUSL_CC" \
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="$MUSL_LD" \
+    cargo build --locked --release --target aarch64-unknown-linux-musl
+  )
+fi
 
 UPSTREAM_VERSION="$(python3 - "$BUILD/Cargo.toml" <<'PY'
 import sys, tomllib
