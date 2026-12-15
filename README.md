@@ -1,77 +1,121 @@
 # InsuAI-Relay
 
-KernelSU 模块源码 + 上游源码镜像仓库。模块名仍是 **ZakoAI Proxy**，模块 ID 仍是 `zakoai_proxy`。
+**ZakoAI Proxy 的 Android / KernelSU 模块。** 把上游 Rust AI API 中转直接跑在手机上，不需要 Docker；安装后由 KernelSU 开机自启，通过本机网页控制台管理账号、分组、客户端密钥和模型策略。
 
-## 目录
+> 本项目是社区 KernelSU 封装，不是上游官方 Android 客户端。
 
-```text
-module/                     KernelSU 模块源码（脚本、WebUI、module.prop）
-tools/zako-ctl/             Go 看护/自动更新工具源码
-patches/0001-android-dns.patch
-upstream/                   上游 mizaawa/ZakoProxyCLI 源码快照
-UPSTREAM_VERSION            当前镜像的上游版本
-UPSTREAM_COMMIT             当前镜像的上游提交
-UPSTREAM_SYNCED_AT          最近同步时间
-scripts/build-binary-from-mirror.sh
-scripts/package.sh
-.github/workflows/sync-upstream.yml
-.github/workflows/release-module.yml
-```
+## 模块介绍
 
-## 12 小时同步
+ZakoAI Proxy 是一个自托管 AI API 中转：把多个上游账号统一到一个本地网关，按分组和密钥分配模型，客户端只需要连接手机上的本地地址。
 
-`sync-upstream.yml` 每 12 小时（UTC 00:00 / 12:00）执行：
+InsuAI-Relay 负责把这套服务封装成 Android 模块：
 
-1. clone 上游 `mizaawa/ZakoProxyCLI` 最新源码；
-2. 复制到 `upstream/`；
-3. 更新 `UPSTREAM_VERSION` / `UPSTREAM_COMMIT` / `UPSTREAM_SYNCED_AT`；
-4. 有变化就提交并推送；
-5. 从 `upstream/` 镜像构建 `zakoai-proxy` + `console`；
-6. 发布到固定 Release `module-latest` 的 `binary.json` 和二进制 zip。
+- 静态 arm64 二进制，直接运行在手机上；
+- KernelSU / KernelSU Next 一键安装；
+- 开机自启，退出后自动拉起；
+- 网页控制台和模块设置都在手机本地；
+- 不依赖 Docker、不需要电脑常开。
 
-上游不可用时，workflow 会保留现有 `upstream/` 镜像并继续用镜像构建，不会清空备份。
+## 功能
 
-## 第一次使用
+- **本地 AI 网关**：默认监听 `127.0.0.1:1990`，只允许本机访问。
+- **多账号调度**：导入或添加上游服务商账号，统一管理可用模型。
+- **分组与密钥**：按分组分配模型，为不同客户端签发独立密钥。
+- **模型策略**：按实际模型 ID 匹配策略，支持默认兜底和流式/工具调用原协议转发。
+- **Web 控制台**：账号、分组、密钥、模型、日志和系统设置都在网页里完成。
+- **开机自启**：手机重启后自动启动，无需手动拉起。
+- **端口处理**：默认 `1990`；被占用时自动顺延，也可以固定端口并在冲突时重试。
+- **局域网共享**：可选开启，让同一 Wi-Fi 下的电脑/平板访问手机网关。
+- **DNS 自定义**：可指定 DNS，兼容 Android 网络环境。
+- **在线更新**：支持手动检查和自动更新；更新失败自动回滚。
+- **日志查看**：模块页面直接查看运行日志，方便排查。
 
-1. 新建公开仓库 `InsuAI-Relay`。
-2. 把本目录推到仓库。
-3. Settings → Actions → General → Workflow permissions 选 **Read and write permissions**。
-4. Actions → **sync-upstream** → Run workflow。
-5. Releases → `module-latest` 应包含：
-   - `zakoai-proxy-binary-*.zip`
-   - `binary.json`
-
-## 模块安装/更新
-
-模块 v1.0.5 已内置默认更新源：
+支持的请求路径（与上游协议一致）：
 
 ```text
-https://github.com/Jurdia/InsuAI-Relay/releases/download/module-latest/binary.json
+POST /v1/responses
+POST /v1/responses/compact
+POST /v1/chat/completions
+POST /v1/messages
 ```
 
-安装 v1.0.5 后，自动更新默认开启。上游镜像更新后：
+代理不做协议转换，客户端和上游使用同一套协议。
 
-- 模块只替换 `bin/zakoai-proxy` 和 `console/`；
-- `zako-ctl`、模块脚本、`module.prop`、WebUI 不重打；
-- 失败自动回滚。
+## 使用说明
 
-## 本地构建
+### 1. 安装模块
 
-需要 Rust 1.99、Node 22、Go 1.22、patch、zip、musl 工具链。
+1. 下载 `zakoai-proxy-ksu-v1.0.5.zip`。
+2. 在 KernelSU / KernelSU Next 管理器中进入「模块」，选择安装。
+3. 安装完成后重启手机。
+4. 打开模块页面，或直接访问：
 
-```bash
-./scripts/build-binary-from-mirror.sh
-# 再按 release-module.yml 的步骤构建 ctl + module zip
+```text
+http://127.0.0.1:1990
 ```
 
-## 上游删库
+首次打开控制台时，按页面提示创建管理员账号。
 
-`upstream/` 是已提交的源码镜像。上游删库后：
+### 2. 配置上游账号
 
-- 手机仍可从本仓库 `module-latest` 下载最后一次发布的二进制；
-- workflow 的 clone 失败时会使用现有 `upstream/` 镜像继续构建；
-- 不会再有新的上游提交，除非你自己更新 `upstream/`。
+1. 进入控制台的「服务商 / 账号」页面。
+2. 添加上游服务商，或导入已有账号。
+3. 选择该账号实际可用的模型、支持协议和所属分组。
+4. 需要时设置账号代理或单跳模型映射。
 
-## 版本
+### 3. 创建分组和客户端密钥
 
-当前模块 **v1.0.5**。手动修改模块时递增 v1.0.6、v1.0.7……
+1. 在「分组管理」中创建路由分组。
+2. 把账号和模型绑定到分组。
+3. 在「客户端密钥」中创建密钥。
+4. 勾选这把密钥允许使用的模型，保存。
+
+### 4. 客户端连接
+
+OpenAI 兼容客户端：
+
+```text
+Base URL: http://127.0.0.1:1990/v1
+API Key:  你在控制台创建的客户端密钥
+```
+
+Anthropic 协议客户端按 `/v1/messages` 填写；其他客户端按其支持的协议选择对应路径。手机以外的设备默认连不上，需要先在模块设置里开启「局域网共享」。
+
+### 5. 模块设置
+
+模块页面可以调整：
+
+- 监听端口；
+- 是否固定端口；
+- 开机自启；
+- 局域网共享；
+- DNS；
+- 自动更新；
+- 查看运行日志；
+- 手动检查更新。
+
+默认只监听 `127.0.0.1`。开启局域网共享后，同一 Wi-Fi 的设备可以使用：
+
+```text
+http://手机局域网IP:1990
+```
+
+对公网开放前，请自行配置 HTTPS 反向代理和访问控制。
+
+### 6. 更新
+
+- 模块设置的「版本更新」可以手动检查。
+- 打开「自动更新」后，模块会按上游源码版本自动检查并安装二进制更新。
+- 二进制更新只替换代理和控制台，不需要重新安装模块。
+- 模块自身版本变化时，安装新的模块 zip 即可。
+- 更新失败会自动回滚到旧版本。
+
+### 7. 数据与卸载
+
+配置、日志和账号数据保存在模块数据目录。升级前建议备份该目录；卸载模块前也建议先备份，避免丢失账号和密钥配置。
+
+## 致谢
+
+感谢 [mizaawa/ZakoProxyCLI](https://github.com/mizaawa/ZakoProxyCLI) 提供上游源码、协议实现和持续维护。
+
+本仓库只负责 Android / KernelSU 打包、启动看护和更新适配；模型策略、第三方资料及相关许可证归上游项目及其原始作者所有。上游的第三方来源说明和许可证随源码一并保留。
