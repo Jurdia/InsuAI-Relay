@@ -21,8 +21,6 @@ git -C "$BUILD" apply "$ROOT/patches/0001-android-dns.patch"
 rm -rf "$BUILD/.git"
 
 if [ "$USE_CROSS" != "1" ]; then
-  USE_CROSS="${USE_CROSS:-0}"
-if [ "$USE_CROSS" != "1" ]; then
   mkdir -p "$BUILD/.cargo"
   cat > "$BUILD/.cargo/config.toml" <<'CARGO'
 [target.aarch64-unknown-linux-musl]
