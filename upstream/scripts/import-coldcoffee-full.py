@@ -39,6 +39,8 @@ MODEL_PRESETS = [
       for suffix in ("", "-carbon", "-neon", "-hydrogen", "-argon")),
     ("kimi-k3.1-pro", "kimi", "kimi"),
     ("minimax-m4", "minimax", "mimo"),
+    ("minimax-m4-highspeed", "minimax", "mimo"),
+    ("deepseek-v4.1-flash-1214", "deepseek", "deepseek"),
     ("qwen4-max", "qwen4", "opencode"),
 ]
 INSTALLER_SEATS = {"doubao", "workbuddy", "cursor", "mimo", "kimi"}
@@ -257,7 +259,7 @@ def import_profiles(root, checkout=None, check=False):
         "validation": "unverified",
         "adaptations": [
             "Import all 11 seats and 5 local Agent workflows as inert API request text; execute no upstream code",
-            "Inline a workflow, router, normalizer, six parent strategies and all 80 leaves in EVERY template",
+            "Inline a workflow, router, normalizer, six parent strategies and all 80 leaves in every template",
             "Replace activation contracts with request-scoped automatic activation; never inject the welcome page",
             "Remove seat/variant installation frontmatter, installation paragraphs and target-file labels",
             "Replace installer-centric workflows for doubao, workbuddy, cursor, mimo and kimi with API delivery guidance",
@@ -270,6 +272,8 @@ def import_profiles(root, checkout=None, check=False):
             "Retain GPT-6.2 exact presets; add GLM-5.4, Claude Fable 5.2 and Gemini 4 family exact presets from upstream relay recommendations",
             "Add opt-in Kimi K3.1 Pro, MiniMax M4 and Qwen4-Max exact presets from upstream relay recommendations",
             "Keep the mimo template ID for MiniMax M4; route Qwen4-Max to the upstream cross-model OpenCode workflow, not a fabricated Qwen seat",
+            "Add opt-in DeepSeek-V4.1-Flash-1214 and MiniMax-M4-Highspeed presets; do not remap existing model IDs or Hanshuang bindings",
+            "Preserve the pinned upstream seat prose, six parent strategies and all 80 leaf bodies for every template; only apply the existing API installation, activation and promotion adaptations",
             "Doubao 2.1 remains a display-only template; callers bind actual provider model IDs",
             "Preserve all 42 historical active profiles in immutable legacy.json for exact-match configuration migration",
         ],
