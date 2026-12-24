@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -126,11 +127,64 @@ func healthCheck(port int) (bool, string) {
 	return v.Status == "ok", v.Version
 }
 
-func rotateLogIfNeeded() {
-	if st, err := os.Stat(logPath); err == nil && st.Size() > 4*1024*1024 {
-		_ = os.Remove(logPath + ".1")
-		_ = os.Rename(logPath, logPath+".1")
+const maxLogBytes = 4 * 1024 * 1024
+
+func rotateLogFile(path string, maxBytes int64) {
+	if st, err := os.Stat(path); err == nil && st.Size() > maxBytes {
+		_ = os.Remove(path + ".1")
+		_ = os.Rename(path, path+".1")
 	}
+}
+
+func rotateLogIfNeeded() {
+	rotateLogFile(logPath, maxLogBytes)
+}
+
+// rotatingLogWriter caps the proxy log while the proxy keeps running.
+// Rotation used to happen only before a (re)start, so a proxy that stayed
+// up for weeks could grow zako.log without bound.
+type rotatingLogWriter struct {
+	mu   sync.Mutex
+	path string
+	f    *os.File
+	size int64
+}
+
+func newRotatingLogWriter(path string) (*rotatingLogWriter, error) {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	w := &rotatingLogWriter{path: path, f: f}
+	if st, err := f.Stat(); err == nil {
+		w.size = st.Size()
+	}
+	return w, nil
+}
+
+func (w *rotatingLogWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.size > 0 && w.size+int64(len(p)) > maxLogBytes {
+		_ = w.f.Close()
+		_ = os.Remove(w.path + ".1")
+		_ = os.Rename(w.path, w.path+".1")
+		f, err := os.OpenFile(w.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+		if err != nil {
+			return 0, err
+		}
+		w.f = f
+		w.size = 0
+	}
+	n, err := w.f.Write(p)
+	w.size += int64(n)
+	return n, err
+}
+
+func (w *rotatingLogWriter) Close() error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.f.Close()
 }
 
 func killChild(pid int) {
@@ -201,7 +255,7 @@ func supervise() int {
 			logLine("supervisor", "端口 %d 被占用，自动切换到 %d", cfg.Port, port)
 		}
 		rotateLogIfNeeded()
-		lf, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+		lf, err := newRotatingLogWriter(logPath)
 		if err != nil {
 			logLine("supervisor", "无法打开日志文件: %v", err)
 			if !sleepCtx(ctx, 2*time.Second) {
@@ -399,7 +453,9 @@ func startInternal(boot bool) (Runtime, error) {
 	if _, err := os.Stat(exe); err != nil {
 		exe, _ = os.Executable()
 	}
-	bootLog, err := os.OpenFile(filepath.Join(dataDir, "logs", "supervisor-boot.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	bootLogPath := filepath.Join(dataDir, "logs", "supervisor-boot.log")
+	rotateLogFile(bootLogPath, 1024*1024)
+	bootLog, err := os.OpenFile(bootLogPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return Runtime{}, fmt.Errorf("无法写入启动日志: %w", err)
 	}
@@ -678,7 +734,9 @@ func logsPayload(n int) map[string]any {
 		out["size"] = st.Size()
 		out["mtime"] = st.ModTime().Unix()
 	}
-	b, err := os.ReadFile(logPath)
+	// Read only the tail: the log can be megabytes, and the module page
+	// only ever shows the last n lines.
+	b, err := readLogTail(logPath, 1024*1024)
 	if err != nil {
 		out["lines"] = ""
 		return out
@@ -694,6 +752,36 @@ func logsPayload(n int) map[string]any {
 	}
 	out["lines"] = strings.Join(lines, "\n") + "\n"
 	return out
+}
+
+func readLogTail(path string, maxBytes int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	start := st.Size() - maxBytes
+	if start < 0 {
+		start = 0
+	}
+	if _, err := f.Seek(start, io.SeekStart); err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(f)
+	if err != nil {
+		return nil, err
+	}
+	if start > 0 {
+		// Drop the partial first line left by the seek.
+		if i := strings.IndexByte(string(b), '\n'); i >= 0 {
+			b = b[i+1:]
+		}
+	}
+	return b, nil
 }
 
 func clearLogs() map[string]any {
